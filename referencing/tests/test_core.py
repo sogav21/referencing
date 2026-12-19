@@ -762,6 +762,20 @@ class TestResolver:
             resource=resource,
         )
 
+    @pytest.mark.parametrize("value", ["xyz", None, True, 42, 1.5])
+    @pytest.mark.parametrize("token", ["0", "-1", "key"])
+    def test_lookup_pointer_cannot_descend_into_scalar(self, value, token):
+        resource = Resource.opaque({"items": [value]})
+        resolver = Registry().resolver_with_root(resource)
+        assert resolver.lookup("#/items/0").contents == value
+        pointer = f"/items/0/{token}"
+        with pytest.raises(exceptions.PointerToNowhere) as exc:
+            resolver.lookup(f"#{pointer}")
+        assert exc.value == exceptions.PointerToNowhere(
+            ref=pointer,
+            resource=resource,
+        )
+
     def test_lookup_pointer_to_empty_string(self):
         resolver = Registry().resolver_with_root(Resource.opaque({"": {}}))
         assert resolver.lookup("#/").contents == {}

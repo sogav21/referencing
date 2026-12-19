@@ -263,10 +263,14 @@ class Resource(Generic[D]):
         contents = self.contents
         segments: list[int | str] = []
         for segment in unquote(pointer[1:]).split("/"):
+            if isinstance(contents, str):
+                raise exceptions.PointerToNowhere(ref=pointer, resource=self)
             if isinstance(contents, Sequence):
                 segment = int(segment)
-            else:
+            elif isinstance(contents, Mapping):
                 segment = segment.replace("~1", "/").replace("~0", "~")
+            else:
+                raise exceptions.PointerToNowhere(ref=pointer, resource=self)
             try:
                 contents = contents[segment]  # type: ignore[reportUnknownArgumentType]
             except LookupError as lookup_error:
