@@ -4,6 +4,7 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from enum import Enum
 from typing import Any, ClassVar, Generic, Protocol, TypeVar
 from urllib.parse import unquote, urldefrag, urljoin
+import re
 
 from attrs import evolve, field
 from rpds import HashTrieMap, HashTrieSet, List
@@ -268,6 +269,11 @@ class Resource(Generic[D]):
             if isinstance(contents, Sequence):
                 segment = int(segment)
             elif isinstance(contents, Mapping):
+                if "~" in segment and re.search(r"~(?![01])", segment):
+                    raise exceptions.PointerToNowhere(
+                        ref=pointer,
+                        resource=self,
+                    )
                 segment = segment.replace("~1", "/").replace("~0", "~")
             else:
                 raise exceptions.PointerToNowhere(ref=pointer, resource=self)

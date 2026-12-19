@@ -776,6 +776,15 @@ class TestResolver:
             resource=resource,
         )
 
+    @pytest.mark.parametrize("key", ["~", "~2", "a~x", "~~01", "a~0~"])
+    def test_lookup_invalid_tilde_escape(self, key):
+        resource = Resource.opaque({key: 42})
+        resolver = Registry().resolver_with_root(resource)
+        with pytest.raises(exceptions.PointerToNowhere):
+            resolver.lookup(f"#/{key}")
+        escaped = key.replace("~", "~0")
+        assert resolver.lookup(f"#/{escaped}").contents == 42
+
     def test_lookup_pointer_to_empty_string(self):
         resolver = Registry().resolver_with_root(Resource.opaque({"": {}}))
         assert resolver.lookup("#/").contents == {}
